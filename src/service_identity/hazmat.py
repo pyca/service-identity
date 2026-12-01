@@ -212,7 +212,7 @@ class URIPattern:
             msg = f"Invalid URI pattern {pattern!r}."
             raise CertificateError(msg)
 
-        protocol_pattern, hostname = pattern.split(b":")
+        protocol_pattern, hostname = pattern.split(b":", 1)
 
         return cls(
             protocol_pattern=protocol_pattern,
@@ -240,7 +240,7 @@ class SRVPattern:
         pattern = pattern.strip().translate(_TRANS_TO_LOWER)
 
         if (
-            pattern[0] != b"_"[0]
+            not pattern.startswith(b"_")
             or b"." not in pattern
             or b"*" in pattern
             or _is_ip_address(pattern)

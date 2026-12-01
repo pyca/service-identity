@@ -511,6 +511,57 @@ class TestURIPattern:
         with pytest.raises(CertificateError):
             URIPattern.from_bytes(b"sip:*.foo.com")
 
+    @pytest.mark.parametrize(
+        ("uri", "protocol", "rest"),
+        [
+            (b"https://example.com:8443/", b"https", b"//example.com:8443/"),
+            (b"urn:uuid:f81d4fae-7dec", b"urn", b"uuid:f81d4fae-7dec"),
+            (
+                b"arn:aws:ec2:us-west-2:1:i-1",
+                b"arn",
+                b"aws:ec2:us-west-2:1:i-1",
+            ),
+        ],
+    )
+    def test_multiple_colons(self, uri, protocol, rest):
+        """
+        URIs with more than one colon (ports, URNs, ARNs) are split at the
+        first colon instead of crashing with a ValueError.
+        """
+        pattern = URIPattern.from_bytes(uri)
+
+        assert protocol == pattern.protocol_pattern
+        assert DNSPattern.from_bytes(rest) == pattern.dns_pattern
+
+    def test_multiple_colons_never_match(self):
+        """
+        A URI pattern whose host part contains a colon doesn't match a
+        URI-ID for the same host.
+        """
+        assert not URI_ID("sip:foo.com").verify(
+            URIPattern.from_bytes(b"sip:foo.com:5060")
+        )
+
+    def test_multiple_colons_dont_break_dns_verification(self):
+        """
+        A certificate that also carries a URI with more than one colon can
+        still be verified for a DNS-ID.
+        """
+        patterns = [
+            DNSPattern.from_bytes(b"example.com"),
+            URIPattern.from_bytes(b"https://example.com:8443/"),
+        ]
+
+        rv = verify_service_identity(
+            patterns, obligatory_ids=[DNS_ID("example.com")], optional_ids=[]
+        )
+
+        assert [
+            ServiceMatch(
+                cert_pattern=patterns[0], service_id=DNS_ID("example.com")
+            )
+        ] == rv
+
 
 class TestSRVPattern:
     def test_enforces_bytes(self):
@@ -533,6 +584,15 @@ class TestSRVPattern:
         """
         with pytest.raises(CertificateError):
             SRVPattern.from_bytes(b"sip:*.foo.com")
+
+    @pytest.mark.parametrize("pattern", [b"", b"  "])
+    def test_catches_empty(self, pattern):
+        """
+        Raise CertificateError if SRV is empty or only whitespace, instead of
+        crashing with an IndexError.
+        """
+        with pytest.raises(CertificateError):
+            SRVPattern.from_bytes(pattern)
 
 
 class TestValidateDNSWildcardPattern:
