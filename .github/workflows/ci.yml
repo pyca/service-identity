@@ -28,7 +28,7 @@ jobs:
         with:
           python-version-file: .python-version-default
 
-      - uses: tox-dev/action-pre-commit-uv@4de52c139ed1a6963bcc4c30042c4ef9d75d8b11 # v1.1.0
+      - uses: tox-dev/action-pre-commit-uv@9316eafda3550b0365575c60b9f53725a81d0cfd # v1.1.2
 
   build-package:
     name: Build & verify package
