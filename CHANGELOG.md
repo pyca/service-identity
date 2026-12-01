@@ -24,7 +24,9 @@ You can find out backwards-compatibility policy [here](https://github.com/pyca/s
 
 - Certificates that contain a URI `subjectAltName` with more than one colon (for example, `https://example.com:8443/` or `urn:uuid:...`) don't crash `extract_patterns()` and all `verify_*()` functions with an opaque `ValueError` anymore.
   Such URIs are now split at the first colon, just like URIs with a single colon already were.
+  [#104](https://github.com/pyca/service-identity/pull/104)
 - Certificates that contain an empty SRV-ID `subjectAltName` now raise `CertificateError` instead of crashing with an opaque `IndexError`.
+  [#104](https://github.com/pyca/service-identity/pull/104)
 
 
 ## [26.1.0](https://github.com/pyca/service-identity/compare/24.2.0...26.1.0) - 2026-05-30
